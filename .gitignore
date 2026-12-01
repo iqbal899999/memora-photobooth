@@ -1,6 +1,74 @@
-git remote add origin https://github.com/iqbal899999/memora-photobooth.git
-git branch -M main
-git add .
-git commit -m "Upload source code Memora Photo Booth"
-git pull origin main --allow-unrelated-histories
-git push -u origin main
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/build/
+/android/.gradle/
+/android/.kotlin/
+
+# Widget Preview related
+.widget_preview/
+
+# Local environment, secrets & helper scripts
+android/local.properties
+.env*
+.firebase/
+.vscode/
+firebase-debug.log
+users.json
+desktop.ini
+app_screen.png
+y/
+*.bat
+*.ps1
+
+# AI / editor assistant artifacts
+.gemini/
+.claude/
+.cursor/
+.agent/
+.windsurf/
+CLAUDE.md
+GEMINI.md
+AGENTS.md

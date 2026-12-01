@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1069544443803",
+    "project_id": "memora-photobooth-fadd3",
+    "storage_bucket": "memora-photobooth-fadd3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1069544443803:android:1933dd70cd611128121b3e",
+        "android_client_info": {
+          "package_name": "com.example.tugas_mobile_login"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCun4tcS-FVl1OhnsbjSLcviqIPeY2BtTs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

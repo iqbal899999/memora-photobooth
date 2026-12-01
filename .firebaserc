@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "memora-photobooth-fadd3",
+    "memora photobooth": "memora-photobooth-fadd3"
+  },
+  "targets": {},
+  "etags": {}
+}
