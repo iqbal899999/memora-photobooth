@@ -309,7 +309,7 @@ class PhotoStripWidget extends StatelessWidget {
   }
 
   Widget _buildPoseGraphic(int index, {bool isLoading = false}) {
-    final poseLabels = ['Wink & Smile ✌️', 'Cheek Poke ♡', 'Heart Hands 🫶', 'Shy Laugh ✨'];
+    final poseLabels = ['Wink & Smile ✌️', 'Cheek Poke ✨', 'Heart Hands 🫶', 'Shy Laugh ✨'];
     final poseGradients = [
       [const Color(0xFFFFD1DC), const Color(0xFFFF8FA3)],
       [const Color(0xFFC7E0FA), const Color(0xFF7BAAF7)],
@@ -372,28 +372,13 @@ class PhotoStripWidget extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Memora',
-                style: GoogleFonts.sniglet(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: template.accentColor,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '♡',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: template.accentColor,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
+          child: Text(
+            'Memora',
+            style: GoogleFonts.sniglet(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: template.accentColor,
+            ),
           ),
         ),
         if (customText != null && customText!.isNotEmpty)

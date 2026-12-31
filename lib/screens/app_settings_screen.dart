@@ -37,7 +37,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
 
   // Tampilan & Bahasa
   String _selectedLanguage = 'Bahasa Indonesia 🇮🇩';
-  String _selectedTheme = 'Memora Pastel Pink ♡';
+  String _selectedTheme = 'Memora Pastel Pink';
 
   bool _isLoading = true;
 
@@ -60,7 +60,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
         _includeWatermark = prefs.getBool('setting_watermark') ?? true;
         _otpVerification = prefs.getBool('setting_otp') ?? true;
         _selectedLanguage = prefs.getString('setting_lang') ?? 'Bahasa Indonesia 🇮🇩';
-        _selectedTheme = prefs.getString('setting_theme') ?? 'Memora Pastel Pink ♡';
+        _selectedTheme = prefs.getString('setting_theme') ?? 'Memora Pastel Pink';
         _isLoading = false;
       });
     } catch (_) {
@@ -93,7 +93,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
             const SizedBox(width: 10),
             Text(
-              'Pengaturan berhasil disimpan! ♡',
+              'Pengaturan berhasil disimpan!',
               style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ],
@@ -362,7 +362,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                     const Divider(height: 1, indent: 56),
                     _buildSwitchTile(
                       icon: Icons.verified_outlined,
-                      title: 'Sertakan Logo Watermark Memora ♡',
+                      title: 'Sertakan Logo Watermark Memora',
                       subtitle: 'Label estetis di bagian bawah cetakan strip foto',
                       value: _includeWatermark,
                       onChanged: (val) => setState(() => _includeWatermark = val),
@@ -488,7 +488,35 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
 
                 const SizedBox(height: 16),
 
-                // ℹ️ SECTION 4: TENTANG APLIKASI
+                // 🔐 SECTION 4: KEAMANAN & VERIFIKASI EMAIL OTP
+                _buildSectionCard(
+                  title: 'KEAMANAN & VERIFIKASI',
+                  icon: Icons.security_rounded,
+                  children: [
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: MemoraTheme.softPinkBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.mark_email_read_outlined, color: MemoraTheme.primaryPink, size: 20),
+                      ),
+                      title: Text(
+                        'Verifikasi OTP Email Aktif',
+                        style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        'Kode OTP 6-digit dikirim langsung ke alamat Gmail akun Anda saat login & pendaftaran.',
+                        style: GoogleFonts.nunito(fontSize: 11, color: MemoraTheme.textMedium),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // ℹ️ SECTION 5: TENTANG APLIKASI
                 _buildSectionCard(
                   title: 'TENTANG & BANTUAN',
                   icon: Icons.info_outline_rounded,
@@ -507,7 +535,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        'Versi 1.2.0 • Slicing Figma & Mobile Programming',
+                        'Versi 1.2.0 • Photo Booth & Memory Studio',
                         style: GoogleFonts.nunito(fontSize: 11),
                       ),
                     ),
@@ -540,7 +568,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 shadowColor: MemoraTheme.primaryPink.withValues(alpha: 0.4),
               ),
               child: Text(
-                'Simpan & Terapkan Pengaturan ♡',
+                'Simpan & Terapkan Pengaturan',
                 style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),

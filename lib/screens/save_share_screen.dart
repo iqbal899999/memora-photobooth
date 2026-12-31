@@ -233,7 +233,7 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
                       CameraHelper.printPage();
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Membuka dialog cetak photo booth... 🖨️ ♡'),
+                          content: Text('Membuka dialog cetak photo booth... 🖨️'),
                           duration: Duration(seconds: 2),
                         ),
                       );
@@ -291,7 +291,7 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Tersimpan ke HP & Galeri! ♡',
+              'Tersimpan ke HP & Galeri!',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 17,
@@ -346,7 +346,7 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
                   }
                 },
                 icon: const Icon(Icons.photo_library_rounded, size: 18),
-                label: const Text('Buka Galeri Memora ♡'),
+                label: const Text('Buka Galeri Memora'),
                 style: FilledButton.styleFrom(
                   backgroundColor: MemoraTheme.primaryPink,
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -407,10 +407,10 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
                   () {
                     Navigator.pop(ctx);
                     Clipboard.setData(const ClipboardData(
-                      text: 'Lihat foto booth lucu ku di Memora Photo Booth! 📸 ♡ #MemoraPhotoBooth',
+                      text: 'Lihat foto booth lucu ku di Memora Photo Booth! 📸 #MemoraPhotoBooth',
                     ));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Teks caption tersalin! Buka Instagram untuk membagikan ♡')),
+                      const SnackBar(content: Text('Teks caption tersalin! Buka Instagram untuk membagikan')),
                     );
                   },
                 ),
@@ -421,10 +421,10 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
                   () {
                     Navigator.pop(ctx);
                     Clipboard.setData(const ClipboardData(
-                      text: 'Hai! Ini hasil foto booth Memora kita: https://memora.photobooth/booth 🌸 ♡',
+                      text: 'Hai! Ini hasil foto booth Memora kita: https://memora.photobooth/booth 🌸',
                     ));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Tautan foto tersalin! Siap dikirim ke WhatsApp ♡')),
+                      const SnackBar(content: Text('Tautan foto tersalin! Siap dikirim ke WhatsApp')),
                     );
                   },
                 ),
@@ -438,7 +438,7 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
                       text: 'Korean Life Four Cuts Photo Booth with Memora 📸✨ #PhotoBooth #LifeFourCuts',
                     ));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Tagar TikTok tersalin! ♡')),
+                      const SnackBar(content: Text('Tagar TikTok tersalin!')),
                     );
                   },
                 ),
@@ -452,7 +452,7 @@ class _SaveShareScreenState extends State<SaveShareScreen> {
                       text: 'https://memora.photobooth/gallery/${DateTime.now().millisecondsSinceEpoch}',
                     ));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Tautan tersalin ke papan klip! 📋 ♡')),
+                      const SnackBar(content: Text('Tautan tersalin ke papan klip! 📋')),
                     );
                   },
                 ),

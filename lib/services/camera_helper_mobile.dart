@@ -75,7 +75,7 @@ class _PlatformCameraViewState extends State<PlatformCameraView> with WidgetsBin
                 const SizedBox(height: 8),
                 Text(
                   'Kamera aktif • Ketuk jika perlu segarkan',
-                  style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 10),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 10),
                 ),
               ],
             ),

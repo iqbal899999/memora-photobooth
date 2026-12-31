@@ -6,7 +6,7 @@ class SampleData {
     // --- CLASSIC CATEGORY ---
     const PhotoBoothTemplate(
       id: 'classic_pink',
-      name: 'Sakura Blossom ♡',
+      name: 'Sakura Blossom',
       subtitle: '4 Photos • Soft Sakura • 2x2',
       category: 'Classic',
       photoCount: 4,
@@ -68,7 +68,7 @@ class SampleData {
     // --- CUTE CATEGORY ---
     const PhotoBoothTemplate(
       id: 'cute_bow',
-      name: 'Coquette Ribbon ♡ 🎀',
+      name: 'Coquette Ribbon 🎀',
       subtitle: '4 Photos • Pastel Rose • 2x2',
       category: 'Cute',
       photoCount: 4,
@@ -462,7 +462,6 @@ class SampleData {
   ];
 
   static final List<StickerItem> stickers = [
-    const StickerItem(id: 'heart_pink', symbol: '♡', label: 'Heart'),
     const StickerItem(id: 'sparkle', symbol: '✨', label: 'Sparkle'),
     const StickerItem(id: 'ribbon', symbol: '🎀', label: 'Ribbon'),
     const StickerItem(id: 'cherry', symbol: '🍒', label: 'Cherry'),
@@ -495,7 +494,7 @@ class SampleData {
     return [
       PhotoBoothItem(
         id: 'booth_1',
-        title: 'Cafe Date with Bestie ♡',
+        title: 'Cafe Date with Bestie',
         date: '12 Oct 2026',
         photoUrls: mockPortraits,
         template: templates[0],

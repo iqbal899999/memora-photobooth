@@ -7,6 +7,7 @@ import '../theme/memora_theme.dart';
 import '../widgets/about_creators_sheet.dart';
 import '../widgets/custom_bottom_nav.dart';
 import '../widgets/memora_avatar.dart';
+import '../widgets/modern_animations.dart';
 import '../widgets/smooth_click.dart';
 import 'app_settings_screen.dart';
 
@@ -46,7 +47,7 @@ class ProfileScreen extends StatelessWidget {
       await UserStorageService.updateCurrentAccount(avatarUrl: img);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Foto profil berhasil diubah dari galeri! ðŸ“¸ â™¡')),
+          const SnackBar(content: Text('Foto profil berhasil diubah dari galeri! 📸')),
         );
       }
     }
@@ -62,8 +63,10 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             children: [
               // User Avatar & Info
-              Center(
-                child: Column(
+              ModernReveal(
+                delay: const Duration(milliseconds: 40),
+                child: Center(
+                  child: Column(
                   children: [
                     Stack(
                       children: [
@@ -111,18 +114,16 @@ class ProfileScreen extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            RegExp(r'^[0-9]+$').hasMatch(profile.username.replaceAll('@', ''))
-                                ? Icons.badge_rounded
-                                : Icons.alternate_email_rounded,
+                          const Icon(
+                            Icons.alternate_email_rounded,
                             size: 13,
                             color: MemoraTheme.primaryDarkPink,
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            RegExp(r'^[0-9]+$').hasMatch(profile.username.replaceAll('@', ''))
-                                ? 'NIM: ${profile.username.replaceAll('@', '')}'
-                                : profile.username,
+                            profile.username.startsWith('@')
+                                ? profile.username
+                                : '@${profile.username}',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -174,12 +175,15 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              ),
 
               const SizedBox(height: 22),
 
               // Dynamic Stats Row
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+              ModernReveal(
+                delay: const Duration(milliseconds: 110),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -203,6 +207,7 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              ),
 
               const SizedBox(height: 24),
 
@@ -210,10 +215,10 @@ class ProfileScreen extends StatelessWidget {
               _buildMenuItem(
                 icon: Icons.auto_awesome_rounded,
                 title: 'Tentang Aplikasi & Tim Pembuat',
-                subtitle: 'Profil & NIM 6 mahasiswa pembuat aplikasi âœ¨',
+                subtitle: 'Informasi aplikasi & tim pengembang Memora ✨',
                 onTap: () => AboutCreatorsSheet.show(context),
                 iconColor: const Color(0xFFFF5D8F),
-                badgeText: '6 Mahasiswa',
+                badgeText: 'Tim Kami',
                 badgeColor: const Color(0xFFFF5D8F),
               ),
               _buildMenuItem(
@@ -423,7 +428,10 @@ class ProfileScreen extends StatelessWidget {
 
   void _showEditProfileDialog(BuildContext context) {
     final nameCtrl = TextEditingController(text: profile.name);
-    final userCtrl = TextEditingController(text: profile.username);
+    final userCtrl = TextEditingController(text: profile.username.replaceAll(RegExp(r'^@+'), ''));
+    final phoneCtrl = TextEditingController(
+      text: UserStorageService.currentAccount?.phoneNumber ?? '',
+    );
     final bioCtrl = TextEditingController(text: profile.bio);
     String selectedAvatar = profile.avatarUrl;
 
@@ -498,7 +506,7 @@ class ProfileScreen extends StatelessWidget {
                         },
                         icon: const Icon(Icons.add_photo_alternate_rounded, size: 16),
                         label: Text(
-                          'Pilih Foto dari Galeri HP ðŸ“¸',
+                          'Pilih Foto dari Galeri HP 📸',
                           style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                         style: FilledButton.styleFrom(
@@ -514,7 +522,7 @@ class ProfileScreen extends StatelessWidget {
 
                 // Avatar presets
                 Text(
-                  'Atau Pilih Avatar Karakter Lucu ♡:',
+                  'Atau Pilih Avatar Karakter Lucu:',
                   style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: MemoraTheme.textDark),
                 ),
                 const SizedBox(height: 8),
@@ -574,9 +582,20 @@ class ProfileScreen extends StatelessWidget {
                 TextField(
                   controller: userCtrl,
                   decoration: InputDecoration(
-                    labelText: 'NIM (Nomor Induk Mahasiswa)',
-                    hintText: 'Contoh: 220101001',
-                    prefixIcon: const Icon(Icons.badge_rounded, color: MemoraTheme.primaryPink),
+                    labelText: 'Username',
+                    hintText: 'Contoh: memora_user',
+                    prefixIcon: const Icon(Icons.alternate_email_rounded, color: MemoraTheme.primaryPink),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'No. HP / WhatsApp',
+                    hintText: 'Contoh: 081234567890',
+                    prefixIcon: const Icon(Icons.phone_outlined, color: MemoraTheme.primaryPink),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
@@ -595,23 +614,26 @@ class ProfileScreen extends StatelessWidget {
                   height: 48,
                   child: FilledButton(
                     onPressed: () async {
+                      final cleanUser = userCtrl.text.trim().replaceAll(RegExp(r'^@+'), '');
+                      final finalUsername = cleanUser.isNotEmpty ? cleanUser : 'memora_user';
                       final updated = profile.copyWith(
-                        name: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Iqbal',
-                        username: userCtrl.text.trim().isNotEmpty ? userCtrl.text.trim() : '@iqball',
+                        name: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Pengguna Memora',
+                        username: '@$finalUsername',
                         bio: bioCtrl.text.trim(),
                         avatarUrl: selectedAvatar,
                       );
                       onUpdateProfile(updated);
                       await UserStorageService.updateCurrentAccount(
                         name: updated.name,
-                        username: updated.username,
+                        username: finalUsername,
+                        phoneNumber: phoneCtrl.text.trim().isNotEmpty ? phoneCtrl.text.trim() : null,
                         bio: updated.bio,
                         avatarUrl: updated.avatarUrl,
                       );
                       if (context.mounted) {
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Profil dan foto galeri berhasil disimpan! â™¡')),
+                          const SnackBar(content: Text('Profil berhasil disimpan!')),
                         );
                       }
                     },
@@ -636,7 +658,7 @@ class ProfileScreen extends StatelessWidget {
   void _openSettings(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MemoraPageRoute(
         builder: (ctx) => AppSettingsScreen(
           onReplayOnboarding: onReplayOnboarding,
         ),
@@ -660,7 +682,7 @@ class ProfileScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Panduan & Bantuan Memora ðŸŒ¸',
+              'Panduan & Bantuan Memora 🌸',
               style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 14),
@@ -682,7 +704,7 @@ class ProfileScreen extends StatelessWidget {
               child: FilledButton(
                 onPressed: () => Navigator.pop(ctx),
                 style: FilledButton.styleFrom(backgroundColor: MemoraTheme.primaryPink),
-                child: const Text('Mengerti â™¡'),
+                child: const Text('Mengerti'),
               ),
             ),
           ],

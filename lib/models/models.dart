@@ -245,7 +245,7 @@ class UserAccount {
     required this.email,
     required this.password,
     required this.name,
-    this.bio = 'Capturing little moments ✨ ♡',
+    this.bio = 'Capturing little moments ✨',
     this.avatarUrl = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80',
     required this.createdAt,
   });
@@ -290,7 +290,7 @@ class UserAccount {
       email: json['email'] as String? ?? '',
       password: json['password'] as String? ?? '',
       name: json['name'] as String? ?? (json['username'] as String? ?? 'User'),
-      bio: json['bio'] as String? ?? 'Capturing little moments ✨ ♡',
+      bio: json['bio'] as String? ?? 'Capturing little moments ✨',
       avatarUrl: json['avatarUrl'] as String? ??
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80',
       createdAt: json['createdAt'] as String? ?? DateTime.now().toIso8601String(),

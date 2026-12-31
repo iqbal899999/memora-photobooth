@@ -104,15 +104,22 @@ class FirebaseAuthService {
         final displayName = user.displayName ?? email.split('@').first;
         final photoUrl = user.photoURL;
 
-        final account = await UserStorageService.loginWithGoogle(
+        final existingAccount = await UserStorageService.findRegisteredGoogleAccount(
           email: email,
-          displayName: displayName,
-          photoUrl: photoUrl,
         );
+
+        if (existingAccount == null) {
+          return GoogleSignInResult(
+            isNotRegistered: true,
+            email: email,
+            displayName: displayName,
+            photoUrl: photoUrl,
+          );
+        }
 
         return GoogleSignInResult(
           isSuccess: true,
-          account: account,
+          account: existingAccount,
           email: email,
           displayName: displayName,
           photoUrl: photoUrl,
@@ -133,6 +140,49 @@ class FirebaseAuthService {
           if (errStr.contains('canceled') || errStr.contains('cancelled')) {
             return const GoogleSignInResult(isCanceled: true);
           }
+
+          // Fallback via Firebase Auth OAuth provider (browser/custom tab)
+          try {
+            final googleProvider = GoogleAuthProvider();
+            googleProvider.addScope('email');
+            googleProvider.addScope('profile');
+            final cred = await _auth?.signInWithProvider(googleProvider);
+            final user = cred?.user;
+            if (user != null && user.email != null) {
+              final email = user.email!.trim().toLowerCase();
+              final displayName = user.displayName ?? email.split('@').first;
+              final photoUrl = user.photoURL;
+              try {
+                await _auth?.signOut();
+              } catch (_) {}
+
+              final existingAccount = await UserStorageService.findRegisteredGoogleAccount(
+                email: email,
+              );
+              if (existingAccount == null) {
+                return GoogleSignInResult(
+                  isNotRegistered: true,
+                  email: email,
+                  displayName: displayName,
+                  photoUrl: photoUrl,
+                );
+              }
+              return GoogleSignInResult(
+                isSuccess: true,
+                account: existingAccount,
+                email: email,
+                displayName: displayName,
+                photoUrl: photoUrl,
+              );
+            }
+          } catch (providerErr) {
+            debugPrint('[FirebaseAuthService] signInWithProvider fallback error: $providerErr');
+            final pStr = providerErr.toString().toLowerCase();
+            if (pStr.contains('canceled') || pStr.contains('cancelled')) {
+              return const GoogleSignInResult(isCanceled: true);
+            }
+          }
+
           return GoogleSignInResult(
             isConfigError: true,
             errorMessage: 'Google Sign-In: $signInErr',
@@ -163,15 +213,22 @@ class FirebaseAuthService {
           }
         });
 
-        final account = await UserStorageService.loginWithGoogle(
+        final existingAccount = await UserStorageService.findRegisteredGoogleAccount(
           email: email,
-          displayName: displayName,
-          photoUrl: photoUrl,
         );
+
+        if (existingAccount == null) {
+          return GoogleSignInResult(
+            isNotRegistered: true,
+            email: email,
+            displayName: displayName,
+            photoUrl: photoUrl,
+          );
+        }
 
         return GoogleSignInResult(
           isSuccess: true,
-          account: account,
+          account: existingAccount,
           email: email,
           displayName: displayName,
           photoUrl: photoUrl,
@@ -213,16 +270,14 @@ class FirebaseAuthService {
         if (user != null) {
           final String email = user.email ?? 'google_user@memora.app';
           final String displayName = user.displayName ?? email.split('@').first;
-          final String? photoUrl = user.photoURL;
 
-          final account = await UserStorageService.loginRegisteredGoogleAccount(
+          final account = await UserStorageService.findRegisteredGoogleAccount(
             email: email,
-            displayName: displayName,
-            photoUrl: photoUrl,
           );
           if (account == null) {
             throw 'NOT_REGISTERED:$email:$displayName';
           }
+          await UserStorageService.completeLogin(account);
           return account;
         }
         return null;
@@ -242,16 +297,14 @@ class FirebaseAuthService {
 
         final String email = googleUser.email;
         final String displayName = googleUser.displayName ?? email.split('@').first;
-        final String? photoUrl = googleUser.photoUrl;
 
-        final UserAccount? account = await UserStorageService.loginRegisteredGoogleAccount(
+        final UserAccount? account = await UserStorageService.findRegisteredGoogleAccount(
           email: email,
-          displayName: displayName,
-          photoUrl: photoUrl,
         );
         if (account == null) {
           throw 'NOT_REGISTERED:$email:$displayName';
         }
+        await UserStorageService.completeLogin(account);
 
         return account;
       }

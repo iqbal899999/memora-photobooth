@@ -333,7 +333,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
               ),
               const SizedBox(height: 18),
               Text(
-                'Belum Ada Foto Favorit ♡',
+                'Belum Ada Foto Favorit',
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

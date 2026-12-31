@@ -12,7 +12,28 @@
           "package_name": "com.example.tugas_mobile_login"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1069544443803-p7jj1pj1t34roso5f6m0q868513bildb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.tugas_mobile_login",
+            "certificate_hash": "d859044476b593d2b88932a8763a71cb5f0288a2"
+          }
+        },
+        {
+          "client_id": "1069544443803-vk4i5li5uec7aiornfaomvt5ku0m02p7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.tugas_mobile_login",
+            "certificate_hash": "823482202d9aeafec5e2f6e63d1e978b8c84323e"
+          }
+        },
+        {
+          "client_id": "1069544443803-vgvde9uascc6qngqhj5u3h3mvkgvsadj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCun4tcS-FVl1OhnsbjSLcviqIPeY2BtTs"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1069544443803-vgvde9uascc6qngqhj5u3h3mvkgvsadj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -49,7 +49,7 @@ class MemoraLogo extends StatelessWidget {
         if (showTagline) ...[
           const SizedBox(height: 10),
           Text(
-            'Small moments,\nbig memories ♡',
+            'Small moments,\nbig memories',
             textAlign: TextAlign.center,
             style: GoogleFonts.caveat(
               fontSize: (size * 0.22).clamp(16.0, 24.0),

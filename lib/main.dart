@@ -20,6 +20,7 @@ import 'services/camera_helper.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/user_storage_service.dart';
 import 'theme/memora_theme.dart';
+import 'widgets/modern_animations.dart';
 import 'widgets/photo_strip_widget.dart';
 import 'widgets/quick_screen_switcher.dart';
 
@@ -82,8 +83,13 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
   // 11: Login Screen
   // 12: Register Screen
   int _currentScreen = 1;
+  final List<int> _screenHistory = [];
+  bool _isNavigatingBack = false;
+  bool _isTabSwitch = false;
+  DateTime? _lastBackPressed;
   String? _prefillRegisterEmail;
   String? _prefillRegisterName;
+  String? _prefillRegisterPhotoUrl;
 
   // Bottom Navigation Index (0: Home, 1: Gallery, 2: Profile)
   int _bottomNavIndex = 0;
@@ -93,15 +99,15 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
   List<String> _currentPhotos = [];
   FilterPreset? _currentFilter;
   List<PlacedSticker> _currentStickers = [];
-  String _currentCustomText = 'Small moments, big memories ♡';
+  String _currentCustomText = 'Small moments, big memories';
 
   List<PhotoBoothItem> _galleryItems = [];
 
   UserProfile _userProfile = const UserProfile(
-    name: 'Joko Widodo',
-    username: '@jokowi',
-    bio: 'Alumni Kehutanan UGM ✨ Bukti Ijazah Resmi ♡',
-    avatarUrl: SampleData.jokowiPhotoUrl,
+    name: 'Pengguna Memora',
+    username: '@memora_user',
+    bio: 'Capturing little moments ✨',
+    avatarUrl: 'assets/images/memora_icon.png',
   );
 
   @override
@@ -163,13 +169,23 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
         avatarUrl: account.avatarUrl,
       );
       _galleryItems = items;
+      _screenHistory.clear();
+      _isNavigatingBack = false;
       _currentScreen = 3; // Navigate to Home
       _bottomNavIndex = 0;
     });
   }
 
-  void _navigateToScreen(int screenNumber) {
+  void _navigateToScreen(int screenNumber, {bool clearHistory = false}) {
+    if (screenNumber == _currentScreen && !clearHistory) return;
     setState(() {
+      if (clearHistory) {
+        _screenHistory.clear();
+      } else if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+        _screenHistory.add(_currentScreen);
+      }
+      _isNavigatingBack = false;
+      _isTabSwitch = false;
       _currentScreen = screenNumber;
       if (screenNumber == 3) _bottomNavIndex = 0;
       if (screenNumber == 6) _bottomNavIndex = 1;
@@ -177,17 +193,69 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
     });
   }
 
+  bool _goBackToPreviousScreen() {
+    if (_currentScreen == 12) {
+      _prefillRegisterEmail = null;
+      _prefillRegisterName = null;
+      _prefillRegisterPhotoUrl = null;
+    }
+
+    if (_screenHistory.isNotEmpty) {
+      final previous = _screenHistory.removeLast();
+      setState(() {
+        _isNavigatingBack = true;
+        _isTabSwitch = false;
+        _currentScreen = previous;
+        if (previous == 3) _bottomNavIndex = 0;
+        if (previous == 6) _bottomNavIndex = 1;
+        if (previous == 8) _bottomNavIndex = 2;
+      });
+      return true;
+    }
+
+    // Fallback when history is empty: never exit while inside sub-screens
+    if (UserStorageService.currentAccount != null && _currentScreen != 3) {
+      setState(() {
+        _isNavigatingBack = true;
+        _currentScreen = 3;
+        _bottomNavIndex = 0;
+      });
+      return true;
+    }
+
+    if (UserStorageService.currentAccount == null && _currentScreen != 1 && _currentScreen != 11) {
+      final fallback = _currentScreen == 12 ? 11 : 1;
+      setState(() {
+        _isNavigatingBack = true;
+        _currentScreen = fallback;
+      });
+      return true;
+    }
+
+    return false;
+  }
+
   void _handleBottomNavTap(int index) {
+    final targetScreen = index == 0 ? 3 : (index == 1 ? 6 : 8);
+    if (targetScreen == _currentScreen) return;
     setState(() {
+      if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+        _screenHistory.add(_currentScreen);
+      }
+      _isNavigatingBack = index < _bottomNavIndex;
+      _isTabSwitch = true;
       _bottomNavIndex = index;
-      if (index == 0) _currentScreen = 3; // Home
-      if (index == 1) _currentScreen = 6; // Gallery
-      if (index == 2) _currentScreen = 8; // Profile
+      _currentScreen = targetScreen;
     });
   }
 
   void _startPhotoBooth(PhotoBoothTemplate template) {
     setState(() {
+      if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+        _screenHistory.add(_currentScreen);
+      }
+      _isNavigatingBack = false;
+      _isTabSwitch = false;
       _selectedTemplate = template;
       _currentPhotos = [];
       _currentScreen = 4; // Camera
@@ -198,12 +266,16 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
     final photos = await CameraHelper.pickMultipleImages();
     if (photos.isNotEmpty && mounted) {
       setState(() {
+        if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+          _screenHistory.add(_currentScreen);
+        }
+        _isNavigatingBack = false;
         _currentPhotos = photos;
         _currentScreen = 5; // Direct to Preview & Edit
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${photos.length} foto berhasil dimuat ke photo booth! 📸 ♡'),
+          content: Text('${photos.length} foto berhasil dimuat ke photo booth! 📸'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -212,6 +284,10 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
 
   void _onPhotosCaptured(List<String> photos) {
     setState(() {
+      if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+        _screenHistory.add(_currentScreen);
+      }
+      _isNavigatingBack = false;
       _currentPhotos = photos;
       _currentScreen = 5; // Preview & Edit
     });
@@ -224,10 +300,14 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
     String? customText,
   ) {
     setState(() {
+      if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+        _screenHistory.add(_currentScreen);
+      }
+      _isNavigatingBack = false;
       _selectedTemplate = template;
       _currentFilter = filter;
       _currentStickers = stickers;
-      _currentCustomText = customText ?? 'Small moments, big memories ♡';
+      _currentCustomText = customText ?? 'Small moments, big memories';
       _currentScreen = 9; // Save / Share
     });
   }
@@ -236,7 +316,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
     setState(() {
       final newItem = PhotoBoothItem(
         id: 'booth_${DateTime.now().millisecondsSinceEpoch}',
-        title: _currentCustomText.isNotEmpty ? _currentCustomText : 'Memora Session ♡',
+        title: _currentCustomText.isNotEmpty ? _currentCustomText : 'Memora Session',
         date: 'Today',
         photoUrls: _currentPhotos.isNotEmpty ? _currentPhotos : SampleData.mockPortraits,
         template: _selectedTemplate,
@@ -247,7 +327,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
     });
 
     // Persist gallery items specifically for this account (survives uninstall)
-    final username = UserStorageService.currentAccount?.username ?? 'iqbal';
+    final username = UserStorageService.currentAccount?.username ?? 'memora_user';
     UserStorageService.saveUserGallery(username, _galleryItems);
   }
 
@@ -270,7 +350,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
       }
     });
 
-    final username = UserStorageService.currentAccount?.username ?? 'iqbal';
+    final username = UserStorageService.currentAccount?.username ?? 'memora_user';
     UserStorageService.saveUserGallery(username, _galleryItems);
   }
 
@@ -279,46 +359,98 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
       _galleryItems.removeWhere((it) => it.id == item.id);
     });
 
-    final username = UserStorageService.currentAccount?.username ?? 'iqbal';
+    final username = UserStorageService.currentAccount?.username ?? 'memora_user';
     UserStorageService.saveUserGallery(username, _galleryItems);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFDECEF),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 480),
-          decoration: BoxDecoration(
-            color: MemoraTheme.softPinkBg,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.pink.shade100.withValues(alpha: 0.6),
-                blurRadius: 32,
-                offset: const Offset(0, 8),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        final handled = _goBackToPreviousScreen();
+        if (!handled && mounted) {
+          final now = DateTime.now();
+          if (_lastBackPressed == null ||
+              now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+            _lastBackPressed = now;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Tekan kembali sekali lagi untuk keluar aplikasi'),
+                duration: Duration(seconds: 2),
               ),
-            ],
-          ),
-          child: ClipRect(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 320),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                return FadeTransition(
-                  opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.98, end: 1.0).animate(
-                      CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+            );
+          } else {
+            SystemNavigator.pop();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFDECEF),
+        body: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 480),
+            decoration: BoxDecoration(
+              color: MemoraTheme.softPinkBg,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.pink.shade100.withValues(alpha: 0.6),
+                  blurRadius: 32,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRect(
+              child: AnimatedSwitcher(
+                duration: Duration(milliseconds: _isTabSwitch ? 280 : 340),
+                reverseDuration: Duration(milliseconds: _isTabSwitch ? 220 : 280),
+                switchInCurve: Curves.linear,
+                switchOutCurve: Curves.linear,
+                layoutBuilder: (currentChild, previousChildren) {
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ...previousChildren,
+                      if (currentChild != null) currentChild,
+                    ],
+                  );
+                },
+                transitionBuilder: (child, animation) {
+                  final isIncoming = child.key == ValueKey<int>(_currentScreen);
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutQuart,
+                    reverseCurve: Curves.easeInCubic,
+                  );
+                  final dx = _isTabSwitch ? 0.035 : 0.075;
+                  final minScale = _isTabSwitch ? 0.988 : 0.972;
+                  final offsetTween = isIncoming
+                      ? Tween<Offset>(
+                          begin: Offset(_isNavigatingBack ? -dx : dx, 0),
+                          end: Offset.zero,
+                        )
+                      : Tween<Offset>(
+                          begin: Offset(_isNavigatingBack ? dx : -dx, 0),
+                          end: Offset.zero,
+                        );
+                  return RepaintBoundary(
+                    child: FadeTransition(
+                      opacity: curved,
+                      child: SlideTransition(
+                        position: offsetTween.animate(curved),
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: minScale, end: 1.0).animate(curved),
+                          child: child,
+                        ),
+                      ),
                     ),
-                    child: child,
-                  ),
-                );
-              },
-              child: KeyedSubtree(
-                key: ValueKey<int>(_currentScreen),
-                child: _buildActiveScreen(),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_currentScreen),
+                  child: _buildActiveScreen(),
+                ),
               ),
             ),
           ),
@@ -335,7 +467,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
           loggedInUserName: UserStorageService.currentAccount?.name,
           onNext: () {
             if (UserStorageService.currentAccount != null) {
-              _navigateToScreen(3); // Already logged in, go to Home
+              _navigateToScreen(3, clearHistory: true); // Already logged in, go to Home
             } else {
               _navigateToScreen(2); // Go to Onboarding
             }
@@ -345,7 +477,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
       case 2:
         return OnboardingScreen(
           onNext: () => _navigateToScreen(11), // Go to Login
-          onBack: () => _navigateToScreen(1),
+          onBack: _goBackToPreviousScreen,
         );
 
       case 3:
@@ -358,7 +490,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
           onOpenSettings: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MemoraPageRoute(
                 builder: (ctx) => AppSettingsScreen(
                   onReplayOnboarding: () => _navigateToScreen(2),
                 ),
@@ -376,7 +508,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
         return CameraScreen(
           template: _selectedTemplate,
           onPhotosCaptured: _onPhotosCaptured,
-          onClose: () => _navigateToScreen(3),
+          onClose: _goBackToPreviousScreen,
           onOpenGallery: () => _navigateToScreen(6),
         );
 
@@ -385,16 +517,20 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
           capturedPhotos: _currentPhotos,
           initialTemplate: _selectedTemplate,
           onSave: _onSaveFromEdit,
-          onClose: () => _navigateToScreen(3),
+          onClose: _goBackToPreviousScreen,
         );
 
       case 6:
         return GalleryScreen(
           galleryItems: _galleryItems,
-          onBack: () => _navigateToScreen(3),
+          onBack: _goBackToPreviousScreen,
           onGoToBooth: () => _startPhotoBooth(_selectedTemplate),
           onSelectItem: (item) {
             setState(() {
+              if (_screenHistory.isEmpty || _screenHistory.last != _currentScreen) {
+                _screenHistory.add(_currentScreen);
+              }
+              _isNavigatingBack = false;
               _selectedTemplate = item.template;
               _currentPhotos = item.photoUrls;
               _currentScreen = 9; // Save / Share
@@ -409,7 +545,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
 
       case 7:
         return TemplateStoreScreen(
-          onBack: () => _navigateToScreen(3),
+          onBack: _goBackToPreviousScreen,
           onSelectTemplate: (tpl) => _startPhotoBooth(tpl),
         );
 
@@ -424,7 +560,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
           onReplayOnboarding: () => _navigateToScreen(2),
           onLogout: () async {
             await FirebaseAuthService.signOut();
-            _navigateToScreen(11); // Go to login
+            _navigateToScreen(11, clearHistory: true); // Go to login
           },
           totalPhotos: _galleryItems.length,
           totalFavorites: _galleryItems.where((it) => it.isFavorite).length,
@@ -438,16 +574,16 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
           filter: _currentFilter,
           stickers: _currentStickers,
           customText: _currentCustomText,
-          onBack: () => _navigateToScreen(5),
-          onHome: () => _navigateToScreen(3),
+          onBack: _goBackToPreviousScreen,
+          onHome: () => _navigateToScreen(3, clearHistory: true),
           onSaveToGallery: _saveFinalToGallery,
           onOpenGallery: () => _navigateToScreen(6),
         );
 
       case 10:
         return EmptyStateScreen(
-          onBack: () => _navigateToScreen(6),
-          onHome: () => _navigateToScreen(3),
+          onBack: _goBackToPreviousScreen,
+          onHome: () => _navigateToScreen(3, clearHistory: true),
           onGoToPhotoBooth: () => _startPhotoBooth(_selectedTemplate),
         );
 
@@ -460,10 +596,11 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
               _navigateToScreen(3);
             }
           },
-          onGoToRegister: ([email, name]) {
+          onGoToRegister: ([email, name, photoUrl]) {
             setState(() {
               _prefillRegisterEmail = email;
               _prefillRegisterName = name;
+              _prefillRegisterPhotoUrl = photoUrl;
             });
             _navigateToScreen(12);
           },
@@ -473,14 +610,20 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
         return RegisterScreen(
           initialEmail: _prefillRegisterEmail,
           initialName: _prefillRegisterName,
+          initialPhotoUrl: _prefillRegisterPhotoUrl,
           onRegisterSuccess: () {
+            _prefillRegisterEmail = null;
+            _prefillRegisterName = null;
+            _prefillRegisterPhotoUrl = null;
             if (UserStorageService.currentAccount != null) {
               _onUserAuthenticated(UserStorageService.currentAccount!);
             } else {
               _navigateToScreen(3);
             }
           },
-          onGoToLogin: () => _navigateToScreen(11),
+          onGoToLogin: () {
+            _goBackToPreviousScreen();
+          },
         );
 
       default:
@@ -493,7 +636,7 @@ class _MemoraRootControllerState extends State<MemoraRootController> {
           onOpenSettings: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MemoraPageRoute(
                 builder: (ctx) => AppSettingsScreen(
                   onReplayOnboarding: () => _navigateToScreen(2),
                 ),

@@ -68,7 +68,7 @@ class _TemplateStoreScreenState extends State<TemplateStoreScreen> {
       SnackBar(
         content: Text(
           isLikedNow
-              ? 'Template "${tpl.name}" ditambahkan ke favorit! ♡'
+              ? 'Template "${tpl.name}" ditambahkan ke favorit!'
               : 'Template "${tpl.name}" dihapus dari favorit',
         ),
         duration: const Duration(seconds: 1),
@@ -263,7 +263,7 @@ class _TemplateStoreScreenState extends State<TemplateStoreScreen> {
                       },
                       icon: const Icon(Icons.camera_alt_rounded, size: 18),
                       label: Text(
-                        'Gunakan Template Ini ♡',
+                        'Gunakan Template Ini',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,

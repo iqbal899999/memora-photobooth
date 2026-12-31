@@ -386,7 +386,7 @@ class _AboutCreatorsModalContentState extends State<_AboutCreatorsModalContent> 
                                     ),
                                     const SizedBox(height: 3),
 
-                                    // NIM Badge with stylish cute pill
+                                    // Role / Username Handle Pill
                                     Row(
                                       children: [
                                         Container(
@@ -399,10 +399,10 @@ class _AboutCreatorsModalContentState extends State<_AboutCreatorsModalContent> 
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(Icons.badge_rounded, size: 11, color: MemoraTheme.primaryDarkPink),
+                                              const Icon(Icons.alternate_email_rounded, size: 11, color: MemoraTheme.primaryDarkPink),
                                               const SizedBox(width: 4),
                                               Text(
-                                                'NIM: ${creator.nim}',
+                                                creator.instagram,
                                                 style: GoogleFonts.poppins(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
@@ -592,7 +592,7 @@ class _AboutCreatorsModalContentState extends State<_AboutCreatorsModalContent> 
           ),
           const SizedBox(height: 4),
           Text(
-            'Tugas Besar Mobile Programming • 6 Mahasiswa',
+            'Memora Photo Booth Team • Aplikasi Umum',
             style: GoogleFonts.nunito(
               fontSize: 11,
               fontWeight: FontWeight.w600,

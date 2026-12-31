@@ -27,10 +27,10 @@ class _PreviewEditScreenState extends State<PreviewEditScreen> {
   late PhotoBoothTemplate _selectedTemplate;
   FilterPreset _selectedFilter = SampleData.filters[0]; // Natural
   final List<PlacedSticker> _placedStickers = [];
-  String _customText = 'sweet memories ♡';
+  String _customText = 'sweet memories';
   int _activeToolIndex = 0; // 0: Template, 1: Filter, 2: Sticker, 3: Text
 
-  final TextEditingController _textController = TextEditingController(text: 'sweet memories ♡');
+  final TextEditingController _textController = TextEditingController(text: 'sweet memories');
 
   int? _selectedStickerIndex;
 
@@ -41,7 +41,7 @@ class _PreviewEditScreenState extends State<PreviewEditScreen> {
     // Tambahkan stiker hati default pada awal layar dimuat
     _placedStickers.add(
       PlacedSticker(
-        sticker: SampleData.stickers[0], // Hati ♡
+        sticker: SampleData.stickers[0], // Hati
         position: const Offset(15, 15),
         size: 24,
       ),
@@ -91,7 +91,7 @@ class _PreviewEditScreenState extends State<PreviewEditScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Stiker ${sticker.symbol} ditambahkan! Kamu bisa geser stikernya di foto ♡'),
+        content: Text('Stiker ${sticker.symbol} ditambahkan! Kamu bisa geser stikernya di foto'),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -459,7 +459,7 @@ class _PreviewEditScreenState extends State<PreviewEditScreen> {
                   const Icon(Icons.touch_app_rounded, size: 13, color: MemoraTheme.primaryPink),
                   const SizedBox(width: 4),
                   Text(
-                    'Geser stiker di foto untuk atur posisi ♡',
+                    'Geser stiker di foto untuk atur posisi',
                     style: GoogleFonts.nunito(fontSize: 11, fontWeight: FontWeight.w600, color: MemoraTheme.primaryDarkPink),
                   ),
                 ],
@@ -552,7 +552,7 @@ class _PreviewEditScreenState extends State<PreviewEditScreen> {
                     style: GoogleFonts.poppins(fontSize: 13),
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: 'Tulis pesan / tanggal ♡',
+                      hintText: 'Tulis pesan / tanggal',
                       filled: true,
                       fillColor: MemoraTheme.softPinkBg,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -584,12 +584,12 @@ class _PreviewEditScreenState extends State<PreviewEditScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  'sweet memories ♡',
+                  'sweet memories',
                   'Life Four Cuts 🌸',
                   'Best Friends Forever 👯‍♀️',
                   'Happy Day ✨',
                   'Selfie Time 📸',
-                  'Small moments, big memories ♡',
+                  'Small moments, big memories',
                   'K-Pop Love 💖',
                 ].map((txt) {
                   return Padding(

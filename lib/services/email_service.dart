@@ -24,6 +24,9 @@ class EmailDeliveryResult {
 }
 
 class EmailService {
+  @visibleForTesting
+  static bool skipNetworkForTesting = false;
+
   static EmailDeliveryResult? _lastDelivery;
   static EmailDeliveryResult? get lastDelivery => _lastDelivery;
 
@@ -62,12 +65,14 @@ class EmailService {
     } catch (_) {}
 
     // 3. Pengiriman via Webhook HTTP (Google Apps Script)
-    try {
-      final webhookSent = await _sendViaHttpWebhook(cleanEmail, name, otp)
-          .timeout(const Duration(seconds: 15));
-      if (webhookSent) dispatched = true;
-    } catch (e) {
-      debugPrint('[EmailService] Webhook dispatch exception: $e');
+    if (!skipNetworkForTesting) {
+      try {
+        final webhookSent = await _sendViaHttpWebhook(cleanEmail, name, otp)
+            .timeout(const Duration(seconds: 15));
+        if (webhookSent) dispatched = true;
+      } catch (e) {
+        debugPrint('[EmailService] Webhook dispatch exception: $e');
+      }
     }
 
     final result = EmailDeliveryResult(
@@ -95,7 +100,7 @@ class EmailService {
         'name': toName,
         'otp': otp,
         'subject': '[Memora Photo Booth] Kode OTP Verifikasi Anda: $otp',
-        'message': 'Halo $toName,\n\nKode OTP verifikasi akun Memora Photo Booth Anda adalah: $otp\n\nKode ini berlaku selama 10 menit. Jangan berikan kode ini kepada siapa pun.\n\nSalam,\nMemora Photo Booth Team ♡',
+        'message': 'Halo $toName,\n\nKode OTP verifikasi akun Memora Photo Booth Anda adalah: $otp\n\nKode ini berlaku selama 10 menit. Jangan berikan kode ini kepada siapa pun.\n\nSalam,\nMemora Photo Booth Team',
         'app': 'Memora Photo Booth',
         'timestamp': DateTime.now().toIso8601String(),
       };

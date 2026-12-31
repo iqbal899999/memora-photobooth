@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/modern_animations.dart';
 
 class MemoraTheme {
   // Brand Color Palette from Figma Mockup
@@ -106,9 +107,12 @@ class MemoraTheme {
       splashFactory: InkSparkle.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
-          TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
-          TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+          TargetPlatform.android: MemoraPageTransitionsBuilder(),
+          TargetPlatform.iOS: MemoraPageTransitionsBuilder(),
+          TargetPlatform.windows: MemoraPageTransitionsBuilder(),
+          TargetPlatform.macOS: MemoraPageTransitionsBuilder(),
+          TargetPlatform.linux: MemoraPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: MemoraPageTransitionsBuilder(),
         },
       ),
     );

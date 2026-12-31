@@ -7,6 +7,7 @@ import '../data/sample_data.dart';
 import '../models/models.dart';
 import '../services/camera_helper.dart';
 import '../theme/memora_theme.dart';
+import '../widgets/modern_animations.dart';
 import 'camera_settings_screen.dart';
 
 class CameraScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
   final List<String> _poseHints = [
     'Pose 1: Smile & Peace ✌️',
-    'Pose 2: Cheek Heart ♡',
+    'Pose 2: Cheek Heart',
     'Pose 3: Hand on Chin ✨',
     'Pose 4: Wink & Laugh 🌸',
   ];
@@ -322,7 +323,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('${photos.length} foto berhasil diunggah! 📸 ♡'),
+                        content: Text('${photos.length} foto berhasil diunggah! 📸'),
                         duration: const Duration(seconds: 2),
                       ),
                     );
@@ -367,7 +368,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Foto ke-$_currentShotIndex berhasil diunggah! 📸 ♡'),
+                        content: Text('Foto ke-$_currentShotIndex berhasil diunggah! 📸'),
                         duration: const Duration(seconds: 2),
                       ),
                     );
@@ -579,7 +580,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                         child: Text(
                           _currentShotIndex < 4
                               ? _poseHints[_currentShotIndex]
-                              : 'Siap Diedit! ♡',
+                              : 'Siap Diedit!',
                           style: GoogleFonts.poppins(
                               fontSize: 12,
                               color: Colors.white,
@@ -1071,7 +1072,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
     final updated = await Navigator.push<CameraSettingsData>(
       context,
-      MaterialPageRoute(
+      MemoraPageRoute<CameraSettingsData>(
         builder: (ctx) => CameraSettingsScreen(initialSettings: currentSettings),
       ),
     );

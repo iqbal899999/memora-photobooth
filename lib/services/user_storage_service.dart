@@ -91,6 +91,101 @@ class UserStorageService {
     return _accounts.any((a) => a.email.toLowerCase() == clean);
   }
 
+  static String normalizeUsername(String raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'^@+'), '')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+  }
+
+  /// Validasi kekuatan password:
+  /// - Minimal 8 karakter
+  /// - Mengandung minimal 1 huruf kapital (A-Z)
+  /// - Mengandung minimal 1 angka (0-9)
+  static String? validatePassword(String password) {
+    if (password.isEmpty) {
+      return 'Password wajib diisi';
+    }
+    if (password.length < 8) {
+      return 'Password minimal 8 karakter';
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Password harus mengandung minimal 1 huruf kapital (A-Z)';
+    }
+    if (!RegExp(r'[0-9]').hasMatch(password)) {
+      return 'Password harus mengandung minimal 1 angka (0-9)';
+    }
+    return null;
+  }
+
+  static Future<bool> isUsernameRegistered(String username) async {
+    await init();
+    final clean = normalizeUsername(username);
+    if (clean.isEmpty) return false;
+    return _accounts.any((a) => a.username.toLowerCase() == clean);
+  }
+
+  /// Menghasilkan saran username unik yang belum terdaftar.
+  static Future<List<String>> suggestAvailableUsernames(
+    String rawUsername, {
+    int count = 4,
+  }) async {
+    await init();
+    var base = normalizeUsername(rawUsername);
+    if (base.isEmpty) base = 'memora_user';
+    final taken = _accounts.map((a) => a.username.toLowerCase()).toSet();
+    final suggestions = <String>[];
+
+    final candidates = <String>[
+      '${base}_memora',
+      '${base}_id',
+      '${base}_2026',
+      '${base}_01',
+      '${base}_88',
+      '${base}_99',
+      'hey_$base',
+      'my_$base',
+    ];
+
+    for (final c in candidates) {
+      if (suggestions.length >= count) break;
+      if (!taken.contains(c) && !suggestions.contains(c)) {
+        suggestions.add(c);
+      }
+    }
+
+    int suffix = 10;
+    final rand = math.Random();
+    while (suggestions.length < count && suffix < 1000) {
+      final candidate = '${base}_${rand.nextInt(900) + suffix}';
+      if (!taken.contains(candidate) && !suggestions.contains(candidate)) {
+        suggestions.add(candidate);
+      }
+      suffix += 7;
+    }
+
+    return suggestions;
+  }
+
+  static Future<bool> isPhoneRegistered(String phoneNumber) async {
+    await init();
+    final norm = _normalizePhone(phoneNumber);
+    if (norm.isEmpty) return false;
+    return _accounts.any((a) => a.phoneNumber.trim() != '-' && _normalizePhone(a.phoneNumber) == norm);
+  }
+
+  static Future<UserAccount?> findAccountByEmail(String email) async {
+    await init();
+    final clean = email.trim().toLowerCase();
+    for (final account in _accounts) {
+      if (account.email.toLowerCase() == clean) {
+        return account;
+      }
+    }
+    return null;
+  }
+
   // OTP Verification Cache for Gmail Authentication
   static final Map<String, String> _otpCache = {};
 
@@ -302,11 +397,12 @@ class UserStorageService {
     if (cleanEmail.isEmpty || !cleanEmail.contains('@') || !cleanEmail.contains('.')) {
       return 'Format email tidak valid. Masukkan email aktif Anda.';
     }
-    if (password.length < 3) return 'Password minimal 3 karakter';
+    final passwordError = validatePassword(password);
+    if (passwordError != null) return passwordError;
 
     final cleanUsername = (username != null && username.trim().isNotEmpty)
-        ? username.trim().toLowerCase().replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_')
-        : cleanEmail.split('@').first.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+        ? normalizeUsername(username)
+        : normalizeUsername(cleanEmail.split('@').first);
 
     final cleanPhone = (phoneNumber != null && phoneNumber.trim().isNotEmpty)
         ? phoneNumber.trim()
@@ -319,38 +415,28 @@ class UserStorageService {
     // Refresh existing accounts first
     await init();
 
-    final existingEmailIdx = _accounts.indexWhere(
+    final emailExists = _accounts.any(
       (a) => a.email.toLowerCase() == cleanEmail,
     );
-    if (existingEmailIdx != -1) {
-      final updated = _accounts[existingEmailIdx].copyWith(
-        username: cleanUsername,
-        phoneNumber: cleanPhone,
-        password: password,
-        name: displayName,
-      );
-      _accounts[existingEmailIdx] = updated;
-      await _persistAccounts();
-      currentAccount = updated;
-      await _setActiveAccount(updated);
-      return null;
+    if (emailExists) {
+      return 'Email sudah terdaftar. Silakan masuk melalui halaman Login.';
     }
 
-    final existingNimIdx = _accounts.indexWhere(
+    final usernameExists = _accounts.any(
       (a) => a.username.toLowerCase() == cleanUsername,
     );
-    if (existingNimIdx != -1) {
-      final updated = _accounts[existingNimIdx].copyWith(
-        email: cleanEmail,
-        phoneNumber: cleanPhone,
-        password: password,
-        name: displayName,
+    if (usernameExists) {
+      return 'Username sudah digunakan. Silakan pilih username lain.';
+    }
+
+    if (cleanPhone != '-') {
+      final normalizedNewPhone = _normalizePhone(cleanPhone);
+      final phoneExists = _accounts.any(
+        (a) => a.phoneNumber.trim() != '-' && _normalizePhone(a.phoneNumber) == normalizedNewPhone,
       );
-      _accounts[existingNimIdx] = updated;
-      await _persistAccounts();
-      currentAccount = updated;
-      await _setActiveAccount(updated);
-      return null;
+      if (phoneExists) {
+        return 'Nomor HP sudah terdaftar. Silakan masuk melalui halaman Login.';
+      }
     }
 
     final newAccount = UserAccount(
@@ -376,43 +462,67 @@ class UserStorageService {
     return null; // Success
   }
 
+  static String _normalizePhone(String input) {
+    var digits = input.trim().replaceAll(RegExp(r'[\s\-+()]'), '');
+    if (digits.startsWith('62') && digits.length > 4) {
+      digits = '0${digits.substring(2)}';
+    }
+    return digits;
+  }
+
+  /// Verify username, email, or phone number and password without completing session login yet
+  static Future<({UserAccount? account, String? error})> verifyCredentials({
+    required String usernameOrEmail,
+    required String password,
+  }) async {
+    final identifier = usernameOrEmail.trim().toLowerCase();
+    final normalizedUsername = identifier.startsWith('@') ? identifier.substring(1) : identifier;
+    final normalizedInputPhone = _normalizePhone(usernameOrEmail);
+    final isPhoneCandidate = RegExp(r'^[0-9]{6,16}$').hasMatch(normalizedInputPhone);
+
+    // Refresh accounts first from storage
+    await init();
+
+    for (final a in _accounts) {
+      final accountPhone = _normalizePhone(a.phoneNumber);
+      final matchesPhone = isPhoneCandidate &&
+          a.phoneNumber.trim().isNotEmpty &&
+          a.phoneNumber.trim() != '-' &&
+          accountPhone == normalizedInputPhone;
+      final matchesIdentifier = a.username.toLowerCase() == normalizedUsername ||
+          a.email.toLowerCase() == identifier ||
+          matchesPhone;
+      if (matchesIdentifier) {
+        if (a.password == password) {
+          return (account: a, error: null);
+        }
+        return (account: null, error: 'Password yang Anda masukkan salah');
+      }
+    }
+
+    return (account: null, error: 'Username / Email / No. HP atau Password belum terdaftar');
+  }
+
+  /// Finalize login session after password & OTP verification pass
+  static Future<void> completeLogin(UserAccount account) async {
+    currentAccount = account;
+    await _setActiveAccount(account);
+  }
+
   /// Login with username or email
   static Future<String?> login({
     required String usernameOrEmail,
     required String password,
   }) async {
-    final identifier = usernameOrEmail.trim().toLowerCase();
-
-    // Refresh accounts first from storage
-    await init();
-
-    final user = _accounts.firstWhere(
-      (a) =>
-          (a.username.toLowerCase() == identifier || a.email.toLowerCase() == identifier) &&
-          a.password == password,
-      orElse: () => const UserAccount(
-        username: '',
-        phoneNumber: '',
-        email: '',
-        password: '',
-        name: '',
-        createdAt: '',
-      ),
+    final result = await verifyCredentials(
+      usernameOrEmail: usernameOrEmail,
+      password: password,
     );
-
-    if (user.username.isNotEmpty) {
-      currentAccount = user;
-      await _setActiveAccount(user);
-      return null; // Success
+    if (result.error != null || result.account == null) {
+      return result.error ?? 'Username/Email atau Password belum terdaftar';
     }
-
-    // Cek apakah ada akun dengan identifier tersebut tapi password salah
-    final exist = _accounts.any((a) => a.username.toLowerCase() == identifier || a.email.toLowerCase() == identifier);
-    if (exist) {
-      return 'Password yang Anda masukkan salah';
-    }
-
-    return 'NIM/Email atau Password belum terdaftar';
+    await completeLogin(result.account!);
+    return null;
   }
 
   /// Generate a 6-digit OTP code for an email address
@@ -444,64 +554,12 @@ class UserStorageService {
     return false;
   }
 
-  /// Login khusus akun Google yang SUDAH terdaftar. Mengembalikan null jika belum terdaftar.
-  static Future<UserAccount?> loginRegisteredGoogleAccount({
+  /// Cari akun Google yang SUDAH terdaftar berdasarkan email (tanpa langsung login).
+  /// Mengembalikan null jika email belum terdaftar.
+  static Future<UserAccount?> findRegisteredGoogleAccount({
     required String email,
-    required String displayName,
-    String? photoUrl,
   }) async {
-    await init();
-    final cleanEmail = email.trim().toLowerCase();
-
-    final existingIdx = _accounts.indexWhere((a) => a.email.toLowerCase() == cleanEmail);
-    if (existingIdx != -1) {
-      currentAccount = _accounts[existingIdx];
-      await _setActiveAccount(currentAccount!);
-      return currentAccount;
-    }
-
-    return null;
-  }
-
-  /// Sign In or Quick Sign Up with Google Account
-  static Future<UserAccount> loginWithGoogle({
-    required String email,
-    required String displayName,
-    String? photoUrl,
-  }) async {
-    await init();
-    final cleanEmail = email.trim().toLowerCase();
-    final defaultUsername = cleanEmail.split('@').first.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
-
-    // Check if account already exists with this email
-    final existingIdx = _accounts.indexWhere((a) => a.email.toLowerCase() == cleanEmail);
-    if (existingIdx != -1) {
-      currentAccount = _accounts[existingIdx];
-      await _setActiveAccount(currentAccount!);
-      return currentAccount!;
-    }
-
-    // Create new account with Google profile info
-    final newAccount = UserAccount(
-      username: defaultUsername,
-      phoneNumber: '0812${10000000 + math.Random().nextInt(89999999)}',
-      email: cleanEmail,
-      password: 'google_oauth_${math.Random().nextInt(99999)}',
-      name: displayName.isNotEmpty ? displayName : defaultUsername,
-      avatarUrl: (photoUrl != null && photoUrl.isNotEmpty) ? photoUrl : 'assets/images/memora_icon.png',
-      bio: 'Memora photo lover ♡',
-      createdAt: DateTime.now().toIso8601String(),
-    );
-
-    _accounts.add(newAccount);
-    await _persistAccounts();
-
-    currentAccount = newAccount;
-    await _setActiveAccount(newAccount);
-
-    // Initial sample gallery
-    await saveUserGallery(newAccount.username, SampleData.getInitialGalleryItems());
-    return newAccount;
+    return findAccountByEmail(email);
   }
 
   /// Update current account profile details

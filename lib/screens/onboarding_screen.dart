@@ -25,7 +25,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final List<Map<String, dynamic>> _slides = [
     {
       'title': 'Capture\nYour Best Moments',
-      'subtitle': 'Abadikan 4 pose terbaikmu dengan studio photo booth estetik ala Korea ♡',
+      'subtitle': 'Abadikan 4 pose terbaikmu dengan studio photo booth estetik ala Korea',
       'icon': Icons.camera_alt_rounded,
       'badge': 'KOREAN PHOTO BOOTH',
     },
@@ -152,7 +152,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              _currentPage == _slides.length - 1 ? 'Mulai Sekarang ♡' : 'Lanjut',
+                              _currentPage == _slides.length - 1 ? 'Mulai Sekarang' : 'Lanjut',
                               style: GoogleFonts.poppins(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

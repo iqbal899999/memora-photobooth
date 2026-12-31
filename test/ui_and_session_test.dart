@@ -48,7 +48,7 @@ void main() {
     test('Persists active session across re-init until explicit logout', () async {
       final err = await UserStorageService.register(
         email: 'deviceuser@example.com',
-        password: 'password123',
+        password: 'Password123',
         username: 'deviceuser',
         name: 'Device User',
       );
@@ -131,7 +131,7 @@ void main() {
       final items = [
         PhotoBoothItem(
           id: 'item_strip',
-          title: 'sweet memories ♡',
+          title: 'sweet memories',
           date: 'Today',
           photoUrls: SampleData.mockPortraits,
           template: SampleData.templates[1], // strip4
@@ -140,7 +140,7 @@ void main() {
         ),
         PhotoBoothItem(
           id: 'item_2x2',
-          title: 'sweet memories ♡',
+          title: 'sweet memories',
           date: 'Today',
           photoUrls: SampleData.mockPortraits,
           template: SampleData.templates[0], // 2x2
@@ -165,7 +165,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final titleFinders = find.text('sweet memories ♡');
+      final titleFinders = find.text('sweet memories');
       expect(titleFinders, findsNWidgets(2));
 
       final stripFinders = find.byType(PhotoStripWidget);

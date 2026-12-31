@@ -4,6 +4,7 @@ import '../data/sample_data.dart';
 import '../models/models.dart';
 import '../theme/memora_theme.dart';
 import '../widgets/custom_bottom_nav.dart';
+import '../widgets/modern_animations.dart';
 import '../widgets/photo_strip_widget.dart';
 import '../widgets/smooth_click.dart';
 
@@ -22,7 +23,7 @@ class HomeScreen extends StatelessWidget {
 
   const HomeScreen({
     super.key,
-    this.userName = 'Iqbal',
+    this.userName = 'Teman Memora',
     required this.onNewPhotoBooth,
     required this.onOpenGallery,
     required this.onOpenTemplates,
@@ -45,7 +46,7 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar: Memora ♡ and Bell Icon
+              // Top Bar: Memora and Bell Icon
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 child: Row(
@@ -76,7 +77,7 @@ class HomeScreen extends StatelessWidget {
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Tidak ada notifikasi baru ♡'),
+                                  content: Text('Tidak ada notifikasi baru'),
                                   duration: Duration(seconds: 2),
                                 ),
                               );
@@ -102,157 +103,169 @@ class HomeScreen extends StatelessWidget {
               ),
 
               // Greeting
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hi, $userName! 👋',
-                      style: GoogleFonts.poppins(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: MemoraTheme.textDark,
+              ModernReveal(
+                delay: const Duration(milliseconds: 40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hi, $userName! 👋',
+                        style: GoogleFonts.poppins(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: MemoraTheme.textDark,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Ready to capture some memories?',
-                      style: GoogleFonts.nunito(
-                        fontSize: 14,
-                        color: MemoraTheme.textMedium,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Ready to capture some memories?',
+                        style: GoogleFonts.nunito(
+                          fontSize: 14,
+                          color: MemoraTheme.textMedium,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
               const SizedBox(height: 12),
 
               // Big CTA Button: "+ New Photo Booth"
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 6,
-                      child: SmoothClick(
-                        onTap: onNewPhotoBooth,
-                        child: Container(
-                          height: 52,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [MemoraTheme.primaryLightPink, MemoraTheme.primaryPink],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(26),
-                            boxShadow: [
-                              BoxShadow(
-                                color: MemoraTheme.primaryPink.withValues(alpha: 0.35),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.photo_camera_rounded, size: 20, color: Colors.white),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Photo Booth',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (onUploadFromGallery != null) ...[
-                      const SizedBox(width: 10),
+              ModernReveal(
+                delay: const Duration(milliseconds: 110),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
                       Expanded(
-                        flex: 5,
+                        flex: 6,
                         child: SmoothClick(
-                          onTap: onUploadFromGallery,
-                          child: Container(
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(26),
-                              border: Border.all(color: MemoraTheme.primaryPink, width: 1.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.pink.shade50.withValues(alpha: 0.5),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
+                          onTap: onNewPhotoBooth,
+                          child: ModernShimmerOverlay(
+                            borderRadius: BorderRadius.circular(26),
+                            child: Container(
+                              height: 52,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [MemoraTheme.primaryLightPink, MemoraTheme.primaryPink],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.upload_file_rounded, size: 20, color: MemoraTheme.primaryPink),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Unggah Foto',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: MemoraTheme.primaryDarkPink,
+                                borderRadius: BorderRadius.circular(26),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: MemoraTheme.primaryPink.withValues(alpha: 0.35),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.photo_camera_rounded, size: 20, color: Colors.white),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Photo Booth',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
+                      if (onUploadFromGallery != null) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 5,
+                          child: SmoothClick(
+                            onTap: onUploadFromGallery,
+                            child: Container(
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(26),
+                                border: Border.all(color: MemoraTheme.primaryPink, width: 1.5),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.pink.shade50.withValues(alpha: 0.5),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.upload_file_rounded, size: 20, color: MemoraTheme.primaryPink),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Unggah Foto',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: MemoraTheme.primaryDarkPink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
 
               const SizedBox(height: 22),
 
               // 4 Quick Action Cards (Gallery, Templates, Stickers, Settings)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildQuickAction(
-                      icon: Icons.photo_library_outlined,
-                      label: 'Gallery',
-                      bgColor: const Color(0xFFFFE5EC),
-                      iconColor: const Color(0xFFFF5D8F),
-                      onTap: onOpenGallery,
-                    ),
-                    _buildQuickAction(
-                      icon: Icons.grid_view_outlined,
-                      label: 'Templates',
-                      bgColor: const Color(0xFFE0F7EF),
-                      iconColor: const Color(0xFF20C997),
-                      onTap: onOpenTemplates,
-                    ),
-                    _buildQuickAction(
-                      icon: Icons.auto_awesome_outlined,
-                      label: 'Stickers',
-                      bgColor: const Color(0xFFE8F0FE),
-                      iconColor: const Color(0xFF4285F4),
-                      onTap: onOpenStickers,
-                    ),
-                    _buildQuickAction(
-                      icon: Icons.settings_outlined,
-                      label: 'Settings',
-                      bgColor: const Color(0xFFF3E8FF),
-                      iconColor: const Color(0xFF9333EA),
-                      onTap: onOpenSettings,
-                    ),
-                  ],
+              ModernReveal(
+                delay: const Duration(milliseconds: 180),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildQuickAction(
+                        icon: Icons.photo_library_outlined,
+                        label: 'Gallery',
+                        bgColor: const Color(0xFFFFE5EC),
+                        iconColor: const Color(0xFFFF5D8F),
+                        onTap: onOpenGallery,
+                      ),
+                      _buildQuickAction(
+                        icon: Icons.grid_view_outlined,
+                        label: 'Templates',
+                        bgColor: const Color(0xFFE0F7EF),
+                        iconColor: const Color(0xFF20C997),
+                        onTap: onOpenTemplates,
+                      ),
+                      _buildQuickAction(
+                        icon: Icons.auto_awesome_outlined,
+                        label: 'Stickers',
+                        bgColor: const Color(0xFFE8F0FE),
+                        iconColor: const Color(0xFF4285F4),
+                        onTap: onOpenStickers,
+                      ),
+                      _buildQuickAction(
+                        icon: Icons.settings_outlined,
+                        label: 'Settings',
+                        bgColor: const Color(0xFFF3E8FF),
+                        iconColor: const Color(0xFF9333EA),
+                        onTap: onOpenSettings,
+                      ),
+                    ],
+                  ),
                 ),
               ),
 

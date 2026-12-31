@@ -305,7 +305,7 @@ class _CameraSettingsScreenState extends State<CameraSettingsScreen> {
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Pengaturan dikembalikan ke setelan default ♡', style: GoogleFonts.nunito()),
+                          content: Text('Pengaturan dikembalikan ke setelan default', style: GoogleFonts.nunito()),
                           backgroundColor: MemoraTheme.primaryDarkPink,
                           duration: const Duration(seconds: 2),
                         ),

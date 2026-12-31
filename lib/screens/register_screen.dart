@@ -6,6 +6,7 @@ import '../services/email_service.dart';
 import '../services/user_storage_service.dart';
 import '../theme/memora_theme.dart';
 import '../widgets/memora_avatar.dart';
+import '../widgets/modern_animations.dart';
 import '../widgets/smooth_click.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -13,6 +14,7 @@ class RegisterScreen extends StatefulWidget {
   final VoidCallback onGoToLogin;
   final String? initialEmail;
   final String? initialName;
+  final String? initialPhotoUrl;
 
   const RegisterScreen({
     super.key,
@@ -20,6 +22,7 @@ class RegisterScreen extends StatefulWidget {
     required this.onGoToLogin,
     this.initialEmail,
     this.initialName,
+    this.initialPhotoUrl,
   });
 
   @override
@@ -29,9 +32,10 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   // Controller input form registrasi
-  final _nimController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -39,6 +43,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirmPassword = true;
   bool _isSendingOtp = false;
   String? _errorMessage;
+  bool _isUsernameTaken = false;
+  bool _isUsernameAvailable = false;
+  List<String> _usernameSuggestions = [];
+  String _passwordText = '';
+  Timer? _usernameCheckDebounce;
 
   @override
   void initState() {
@@ -53,9 +62,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    _nimController.dispose();
+    _usernameCheckDebounce?.cancel();
+    _usernameController.dispose();
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -77,64 +88,142 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _isSendingOtp = true;
     });
 
-    final email = _emailController.text.trim();
-    final nim = _nimController.text.trim();
-    final studentName = _nameController.text.trim().isNotEmpty
+    final email = _emailController.text.trim().toLowerCase();
+    final username = _usernameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final fullName = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()
-        : 'Mahasiswa ($nim)';
+        : username;
+
+    if (await UserStorageService.isEmailRegistered(email)) {
+      if (!mounted) return;
+      setState(() {
+        _isSendingOtp = false;
+        _errorMessage = 'Email sudah terdaftar. Silakan masuk melalui halaman Login.';
+      });
+      return;
+    }
+
+    if (await UserStorageService.isUsernameRegistered(username)) {
+      final suggestions = await UserStorageService.suggestAvailableUsernames(username);
+      if (!mounted) return;
+      final clean = UserStorageService.normalizeUsername(username);
+      setState(() {
+        _isSendingOtp = false;
+        _isUsernameTaken = true;
+        _isUsernameAvailable = false;
+        _usernameSuggestions = suggestions;
+        _errorMessage = 'Username "@$clean" sudah digunakan. Silakan pilih username lain atau gunakan saran di bawah.';
+      });
+      return;
+    }
+
+    if (await UserStorageService.isPhoneRegistered(phone)) {
+      if (!mounted) return;
+      setState(() {
+        _isSendingOtp = false;
+        _errorMessage = 'Nomor HP sudah terdaftar. Silakan masuk melalui halaman Login.';
+      });
+      return;
+    }
 
     try {
-      // Mengirimkan kode OTP verifikasi ke email
-      final delivery = await EmailService.sendOtpToEmail(
+      await EmailService.sendOtpToEmail(
         email: email,
-        recipientName: studentName,
+        recipientName: fullName,
       );
 
       if (!mounted) return;
+      setState(() => _isSendingOtp = false);
 
-      setState(() {
-        _isSendingOtp = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.mark_email_read_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Kode OTP berhasil dikirim ke $email! Cek kotak masuk Anda ♡',
-                  style: GoogleFonts.nunito(fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: MemoraTheme.primaryDarkPink,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          duration: const Duration(seconds: 3),
-        ),
-      );
-
-      // Menampilkan modal verifikasi OTP
-      _showOtpAndProfileSheet(delivery.otp);
+      _showOtpSentSnackbar('Kode OTP berhasil dikirim ke $email! Cek kotak masuk Anda');
+      _showOtpAndProfileSheet(destination: email);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isSendingOtp = false;
-        _errorMessage = 'Gagal mengirim OTP ke email: $e';
+        _errorMessage = 'Gagal mengirim OTP: $e';
       });
     }
   }
 
-  void _showOtpAndProfileSheet(String _) {
+  Future<String?> _finalizeRegistration({required String selectedAvatar}) async {
+    final email = _emailController.text.trim().toLowerCase();
+    final cleanUsername = _usernameController.text.trim();
+    final cleanPhone = _phoneController.text.trim();
+    final fullName = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()
+        : cleanUsername;
+
+    final localErr = await UserStorageService.register(
+      email: email,
+      password: _passwordController.text,
+      username: cleanUsername,
+      phoneNumber: cleanPhone,
+      name: fullName,
+    );
+
+    if (localErr != null) return localErr;
+
+    await UserStorageService.updateCurrentAccount(
+      avatarUrl: selectedAvatar,
+      name: fullName,
+      phoneNumber: cleanPhone,
+    );
+    return null;
+  }
+
+  void _showOtpSentSnackbar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.mark_email_read_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.nunito(fontSize: 13, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: MemoraTheme.primaryDarkPink,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _showSuccessRegisterSnackbar(String username) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Akun @$username berhasil diverifikasi! Selamat datang di Memora',
+        ),
+        backgroundColor: MemoraTheme.primaryDarkPink,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showOtpAndProfileSheet({required String destination}) {
     final otpController = TextEditingController();
-    String selectedAvatar = 'assets/images/memora_icon.png';
+    String selectedAvatar = (widget.initialPhotoUrl != null && widget.initialPhotoUrl!.isNotEmpty)
+        ? widget.initialPhotoUrl!
+        : 'assets/images/memora_icon.png';
     String? otpError;
     bool isVerifying = false;
     int resendCountdown = 60;
     Timer? countdownTimer;
+
+    const channelTitle = 'Verifikasi Kode OTP Email';
+    const channelSubtitle = 'Kode telah dikirim ke alamat email Anda';
+    const channelIcon = Icons.email_outlined;
+    const channelHintTitle = 'Cek Aplikasi Gmail Anda';
+    const channelHintDesc =
+        'Buka aplikasi Gmail pada perangkat Anda, periksa folder Kotak Masuk atau Spam/Promosi, lalu masukkan 6 digit kode OTP di bawah ini.';
 
     showModalBottomSheet(
       context: context,
@@ -196,7 +285,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Verifikasi Kode OTP Email',
+                              channelTitle,
                               style: GoogleFonts.poppins(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -204,7 +293,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ),
                             Text(
-                              'Kode telah dikirim ke alamat email Anda',
+                              channelSubtitle,
                               style: GoogleFonts.nunito(
                                 fontSize: 12,
                                 color: MemoraTheme.textMedium,
@@ -229,14 +318,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.email_outlined, color: MemoraTheme.primaryPink, size: 20),
+                        const Icon(channelIcon, color: MemoraTheme.primaryPink, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'NIM: ${_nimController.text.trim()} • Kirim ke Gmail:',
+                                'Username: @${_usernameController.text.trim()} • Tujuan:',
                                 style: GoogleFonts.nunito(
                                   fontSize: 11,
                                   color: MemoraTheme.textMedium,
@@ -244,7 +333,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                               ),
                               Text(
-                                _emailController.text.trim(),
+                                destination,
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -309,7 +398,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Cek Aplikasi Gmail Anda',
+                                channelHintTitle,
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -318,7 +407,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Buka aplikasi Gmail pada perangkat Anda, periksa folder Kotak Masuk (Inbox) atau folder Spam/Promosi, lalu masukkan 6 digit kode OTP di bawah ini.',
+                                channelHintDesc,
                                 style: GoogleFonts.nunito(
                                   fontSize: 12,
                                   color: Colors.green.shade900.withValues(alpha: 0.8),
@@ -436,7 +525,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           : () async {
                               final currentName = _nameController.text.trim().isNotEmpty
                                   ? _nameController.text.trim()
-                                  : 'Mahasiswa (${_nimController.text.trim()})';
+                                  : _usernameController.text.trim();
                               await EmailService.resendOtp(
                                 email: _emailController.text.trim(),
                                 recipientName: currentName,
@@ -448,7 +537,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               if (!ctx.mounted) return;
                               ScaffoldMessenger.of(ctx).showSnackBar(
                                 SnackBar(
-                                  content: Text('Kode OTP baru telah dikirimkan ke ${_emailController.text.trim()}!'),
+                                  content: Text('Kode OTP baru telah dikirimkan ke $destination!'),
                                   backgroundColor: MemoraTheme.primaryDarkPink,
                                   duration: const Duration(seconds: 2),
                                 ),
@@ -569,7 +658,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                               try {
                                 final email = _emailController.text.trim();
-                                final isValid = await EmailService.verifyOtpAsync(email: email, inputOtp: code);
+                                final isValid = await EmailService.verifyOtpAsync(
+                                  email: email,
+                                  inputOtp: code,
+                                );
 
                                 if (!isValid) {
                                   setSheetState(() {
@@ -579,17 +671,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   return;
                                 }
 
-                                // Simpan akun mahasiswa ke sistem lokal
-                                final studentName = _nameController.text.trim().isNotEmpty
-                                    ? _nameController.text.trim()
-                                    : 'Mahasiswa (${_nimController.text.trim()})';
-
-                                final localErr = await UserStorageService.register(
-                                  email: email,
-                                  password: _passwordController.text,
-                                  username: _nimController.text.trim(),
-                                  name: studentName,
-                                );
+                                final cleanUsername = _usernameController.text.trim();
+                                final localErr = await _finalizeRegistration(selectedAvatar: selectedAvatar);
 
                                 if (localErr != null) {
                                   setSheetState(() {
@@ -599,26 +682,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   return;
                                 }
 
-                                // Pasang foto profil yang dipilih
-                                await UserStorageService.updateCurrentAccount(
-                                  avatarUrl: selectedAvatar,
-                                  name: studentName,
-                                  username: _nimController.text.trim(),
-                                );
-
                                 countdownTimer?.cancel();
 
                                 if (!ctx.mounted) return;
                                 Navigator.pop(ctx);
 
                                 if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Akun NIM ${_nimController.text.trim()} berhasil diverifikasi! Selamat datang di Memora ♡'),
-                                      backgroundColor: MemoraTheme.primaryDarkPink,
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
+                                  _showSuccessRegisterSnackbar(cleanUsername);
                                   widget.onRegisterSuccess();
                                 }
                               } catch (e) {
@@ -649,7 +719,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                             )
                           : Text(
-                              'Verifikasi & Masuk Sekarang ♡',
+                              'Verifikasi & Masuk Sekarang',
                               style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold),
                             ),
                     ),
@@ -697,30 +767,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
 
                   // Brand Icon & Title
-                  Center(
-                    child: Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [MemoraTheme.primaryLightPink, MemoraTheme.primaryPink],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: MemoraTheme.primaryPink.withValues(alpha: 0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 5),
+                  ModernReveal(
+                    duration: const Duration(milliseconds: 580),
+                    beginScale: 0.88,
+                    child: Center(
+                      child: Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [MemoraTheme.primaryLightPink, MemoraTheme.primaryPink],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.mark_email_read_rounded,
-                          size: 36,
-                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: MemoraTheme.primaryPink.withValues(alpha: 0.35),
+                              blurRadius: 16,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.mark_email_read_rounded,
+                            size: 36,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -728,27 +802,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   const SizedBox(height: 12),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Daftar dengan Email',
-                        style: GoogleFonts.sniglet(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: MemoraTheme.primaryDarkPink,
-                        ),
+                  Center(
+                    child: Text(
+                      'Daftar dengan Email',
+                      style: GoogleFonts.sniglet(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: MemoraTheme.primaryDarkPink,
                       ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        '♡',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: MemoraTheme.primaryPink,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
 
                   Text(
@@ -782,7 +844,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Pendaftaran Akun Mahasiswa',
+                          'Daftar Akun Memora',
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -791,12 +853,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Daftarkan NIM dan email Gmail aktif untuk menerima kode OTP',
+                          'Lengkapi data diri Anda dan gunakan email aktif untuk menerima kode OTP',
                           style: GoogleFonts.nunito(
                             fontSize: 12,
                             color: MemoraTheme.textMedium,
                           ),
                         ),
+                        if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: MemoraTheme.softPinkBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: MemoraTheme.borderPink),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.info_outline_rounded, color: MemoraTheme.primaryDarkPink, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Email Google Anda sudah terisi otomatis. Lengkapi username, no. HP, dan buat password akun.',
+                                    style: GoogleFonts.nunito(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: MemoraTheme.textDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 18),
 
@@ -828,35 +917,133 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
 
-                        // 1. NIM Mahasiswa
-                        _buildLabel('NIM (Nomor Induk Mahasiswa)'),
+                        // 1. Username
+                        _buildLabel('Username'),
                         TextFormField(
-                          controller: _nimController,
+                          controller: _usernameController,
                           keyboardType: TextInputType.text,
+                          onChanged: _onUsernameChanged,
                           decoration: _inputDecoration(
-                            hint: 'Masukkan NIM Anda (contoh: 241223015)',
-                            icon: Icons.school_outlined,
+                            hint: 'Masukkan username (contoh: memora_user)',
+                            icon: Icons.alternate_email_rounded,
+                            suffix: _isUsernameTaken
+                                ? const Icon(Icons.error_rounded, color: Colors.redAccent, size: 20)
+                                : (_isUsernameAvailable
+                                    ? const Icon(Icons.check_circle_rounded, color: Colors.green, size: 20)
+                                    : null),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'NIM wajib diisi';
+                              return 'Username wajib diisi';
                             }
-                            if (value.trim().length < 3) {
-                              return 'NIM minimal 3 karakter';
+                            final clean = value.trim().replaceAll(RegExp(r'^@+'), '');
+                            if (clean.length < 3) {
+                              return 'Username minimal 3 karakter';
+                            }
+                            if (clean.contains(' ')) {
+                              return 'Username tidak boleh mengandung spasi';
+                            }
+                            if (_isUsernameTaken) {
+                              return 'Username sudah dipakai, pilih yang lain atau klik saran di bawah';
                             }
                             return null;
                           },
                         ),
+                        if (_isUsernameAvailable)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, left: 4),
+                            child: Row(
+                              children: [
+                                Icon(Icons.check_circle_rounded, size: 14, color: Colors.green.shade700),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'Username tersedia!',
+                                  style: GoogleFonts.nunito(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.green.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (_isUsernameTaken && _usernameSuggestions.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.red.shade200),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.warning_amber_rounded, size: 16, color: Colors.red.shade700),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'Username sudah digunakan! Coba saran yang tersedia:',
+                                        style: GoogleFonts.nunito(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.red.shade800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: _usernameSuggestions.map((s) {
+                                    return ActionChip(
+                                      label: Text(
+                                        '@$s',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: MemoraTheme.primaryDarkPink,
+                                        ),
+                                      ),
+                                      backgroundColor: Colors.white,
+                                      side: const BorderSide(color: MemoraTheme.primaryPink),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () {
+                                        setState(() {
+                                          _usernameController.text = s;
+                                          _usernameController.selection = TextSelection.fromPosition(
+                                            TextPosition(offset: s.length),
+                                          );
+                                          _isUsernameTaken = false;
+                                          _isUsernameAvailable = true;
+                                          _usernameSuggestions = [];
+                                          _errorMessage = null;
+                                        });
+                                        _formKey.currentState?.validate();
+                                      },
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
 
                         const SizedBox(height: 14),
 
-                        // 2. Nama Lengkap Mahasiswa
-                        _buildLabel('Nama Lengkap Mahasiswa'),
+                        // 2. Nama Lengkap
+                        _buildLabel('Nama Lengkap'),
                         TextFormField(
                           controller: _nameController,
                           keyboardType: TextInputType.name,
                           decoration: _inputDecoration(
-                            hint: 'Contoh: Iqbal Tio Rivana',
+                            hint: 'Contoh: Nama Lengkap Anda',
                             icon: Icons.person_outline_rounded,
                           ),
                           validator: (value) {
@@ -869,14 +1056,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         const SizedBox(height: 14),
 
-                        // 3. Email Gmail Aktif (Untuk OTP)
-                        _buildLabel('Alamat Email (Gmail Aktif)'),
+                        // 3. Email Aktif (Untuk OTP)
+                        _buildLabel('Alamat Email (Aktif)'),
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           decoration: _inputDecoration(
                             hint: 'Contoh: nama@gmail.com',
-                            icon: Icons.alternate_email_rounded,
+                            icon: Icons.email_outlined,
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
@@ -891,13 +1078,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         const SizedBox(height: 14),
 
+                        // 4. Nomor HP
+                        _buildLabel('No. HP / WhatsApp'),
+                        TextFormField(
+                          controller: _phoneController,
+                          keyboardType: TextInputType.phone,
+                          decoration: _inputDecoration(
+                            hint: 'Contoh: 081234567890',
+                            icon: Icons.phone_outlined,
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Nomor HP wajib diisi';
+                            }
+                            final digits = value.trim().replaceAll(RegExp(r'[\s\-+]'), '');
+                            if (!RegExp(r'^[0-9]{9,15}$').hasMatch(digits)) {
+                              return 'Masukkan nomor HP yang valid (9-15 digit)';
+                            }
+                            return null;
+                          },
+                        ),
+
+                        const SizedBox(height: 14),
+
                         // 3. Password Field
                         _buildLabel('Password'),
                         TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
+                          onChanged: (value) => setState(() => _passwordText = value),
                           decoration: _inputDecoration(
-                            hint: 'Minimal 6 karakter',
+                            hint: 'Min. 8 karakter, kapital & angka',
                             icon: Icons.lock_outline_rounded,
                             suffix: IconButton(
                               icon: Icon(
@@ -912,16 +1123,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               },
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Password wajib diisi';
-                            }
-                            if (value.length < 6) {
-                              return 'Password minimal 6 karakter';
-                            }
-                            return null;
-                          },
+                          validator: (value) => UserStorageService.validatePassword(value ?? ''),
                         ),
+                        const SizedBox(height: 8),
+                        _buildPasswordRequirements(),
 
                         const SizedBox(height: 14),
 
@@ -998,7 +1203,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ],
                                     )
                                   : Text(
-                                      'Daftar NIM & Kirim Kode OTP Gmail ♡',
+                                      'Daftar & Kirim Kode OTP',
                                       style: GoogleFonts.poppins(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
@@ -1015,8 +1220,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 18),
 
                   // Already have account link
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Sudah memiliki akun? ',
@@ -1048,6 +1254,85 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _onUsernameChanged(String value) {
+    _usernameCheckDebounce?.cancel();
+    final clean = value.trim().replaceAll(RegExp(r'^@+'), '');
+    if (clean.length < 3 || clean.contains(' ')) {
+      if (_isUsernameTaken || _isUsernameAvailable || _usernameSuggestions.isNotEmpty) {
+        setState(() {
+          _isUsernameTaken = false;
+          _isUsernameAvailable = false;
+          _usernameSuggestions = [];
+        });
+      }
+      return;
+    }
+
+    _usernameCheckDebounce = Timer(const Duration(milliseconds: 220), () async {
+      final taken = await UserStorageService.isUsernameRegistered(clean);
+      final suggestions = taken
+          ? await UserStorageService.suggestAvailableUsernames(clean)
+          : <String>[];
+      if (!mounted) return;
+      if (_usernameController.text.trim().replaceAll(RegExp(r'^@+'), '') != clean) {
+        return;
+      }
+      setState(() {
+        _isUsernameTaken = taken;
+        _isUsernameAvailable = !taken;
+        _usernameSuggestions = suggestions;
+      });
+    });
+  }
+
+  Widget _buildPasswordRequirements() {
+    final hasLength = _passwordText.length >= 8;
+    final hasUppercase = RegExp(r'[A-Z]').hasMatch(_passwordText);
+    final hasNumber = RegExp(r'[0-9]').hasMatch(_passwordText);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: MemoraTheme.softPinkBg.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: MemoraTheme.borderPink.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildRuleRow('Minimal 8 karakter', hasLength),
+          const SizedBox(height: 3),
+          _buildRuleRow('Minimal 1 huruf kapital (A-Z)', hasUppercase),
+          const SizedBox(height: 3),
+          _buildRuleRow('Minimal 1 angka (0-9)', hasNumber),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRuleRow(String label, bool met) {
+    return Row(
+      children: [
+        Icon(
+          met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          size: 14,
+          color: met ? Colors.green.shade600 : MemoraTheme.textLight,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            label,
+            style: GoogleFonts.nunito(
+              fontSize: 11.5,
+              fontWeight: met ? FontWeight.w700 : FontWeight.w600,
+              color: met ? Colors.green.shade800 : MemoraTheme.textMedium,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
